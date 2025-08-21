@@ -4,20 +4,25 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"reflect"
-	"strconv" // Ensure strconv is imported
+	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
 // RegisterStandardFunctions registers all standard functions with the registry
 func (vr *VariableRegistry) RegisterStandardFunctions() {
-	// Existing functions
+	// Logical functions
 	vr.RegisterFunction("if", funcIf)
 	vr.RegisterFunction("eq", funcEquals)
 	vr.RegisterFunction("ne", funcNotEquals)
 	vr.RegisterFunction("gt", funcGreaterThan)
 	vr.RegisterFunction("lt", funcLessThan)
+	vr.RegisterFunction("gte", funcGreaterThanOrEqual)
+	vr.RegisterFunction("lte", funcLessThanOrEqual)
 	vr.RegisterFunction("format", funcFormat)
 
 	// Math functions
@@ -27,6 +32,12 @@ func (vr *VariableRegistry) RegisterStandardFunctions() {
 	vr.RegisterFunction("divide", funcDivide)
 	vr.RegisterFunction("mod", funcModulo)
 	vr.RegisterFunction("round", funcRound)
+	vr.RegisterFunction("abs", funcAbs)
+	vr.RegisterFunction("ceil", funcCeil)
+	vr.RegisterFunction("floor", funcFloor)
+	vr.RegisterFunction("pow", funcPow)
+	vr.RegisterFunction("sqrt", funcSqrt)
+	vr.RegisterFunction("random", funcRandom)
 
 	// String functions
 	vr.RegisterFunction("concat", funcConcat)
@@ -35,16 +46,45 @@ func (vr *VariableRegistry) RegisterStandardFunctions() {
 	vr.RegisterFunction("toLower", funcToLower)
 	vr.RegisterFunction("toUpper", funcToUpper)
 	vr.RegisterFunction("trim", funcTrim)
+	vr.RegisterFunction("split", funcSplit)
+	vr.RegisterFunction("replace", funcReplace)
+	vr.RegisterFunction("replaceAll", funcReplaceAll)
+	vr.RegisterFunction("indexOf", funcIndexOf)
+	vr.RegisterFunction("lastIndexOf", funcLastIndexOf)
+	vr.RegisterFunction("startsWith", funcStartsWith)
+	vr.RegisterFunction("endsWith", funcEndsWith)
+	vr.RegisterFunction("padStart", funcPadStart)
+	vr.RegisterFunction("padEnd", funcPadEnd)
+	vr.RegisterFunction("repeat", funcRepeat)
 
 	// Array functions
 	vr.RegisterFunction("join", funcJoin)
 	vr.RegisterFunction("first", funcFirst)
 	vr.RegisterFunction("last", funcLast)
 	vr.RegisterFunction("count", funcCount)
+	vr.RegisterFunction("slice", funcSlice)
+	vr.RegisterFunction("reverse", funcReverse)
+	vr.RegisterFunction("sort", funcSort)
+	vr.RegisterFunction("contains", funcContains)
+	vr.RegisterFunction("arrayIndexOf", funcArrayIndexOf)
+	vr.RegisterFunction("unique", funcUnique)
+	vr.RegisterFunction("flatten", funcFlatten)
+	vr.RegisterFunction("max", funcMax)
+	vr.RegisterFunction("min", funcMin)
+	vr.RegisterFunction("sum", funcSum)
+	vr.RegisterFunction("average", funcAverage)
+
+	// Object functions
+	vr.RegisterFunction("keys", funcKeys)
+	vr.RegisterFunction("values", funcValues)
+	vr.RegisterFunction("entries", funcEntries)
+	vr.RegisterFunction("hasProperty", funcHasProperty)
+	vr.RegisterFunction("get", funcGet)
+	vr.RegisterFunction("merge", funcMerge)
 
 	// Type conversion
 	vr.RegisterFunction("toString", funcToString)
-	vr.RegisterFunction("toNumber", funcToNumber) // Ensure this uses the updated toNumber
+	vr.RegisterFunction("toNumber", funcToNumber)
 	vr.RegisterFunction("toBool", funcToBool)
 
 	// Null handling
@@ -55,12 +95,28 @@ func (vr *VariableRegistry) RegisterStandardFunctions() {
 	vr.RegisterFunction("now", funcNow)
 	vr.RegisterFunction("formatDate", funcFormatDate)
 	vr.RegisterFunction("addDays", funcAddDays)
+	vr.RegisterFunction("parseDate", funcParseDate)
+	vr.RegisterFunction("addMonths", funcAddMonths)
+	vr.RegisterFunction("addYears", funcAddYears)
+	vr.RegisterFunction("diffDays", funcDiffDays)
+	vr.RegisterFunction("startOfDay", funcStartOfDay)
+	vr.RegisterFunction("endOfDay", funcEndOfDay)
+	vr.RegisterFunction("isAfter", funcIsAfter)
+	vr.RegisterFunction("isBefore", funcIsBefore)
 
 	// Logical operators
 	vr.RegisterFunction("and", funcAnd)
 	vr.RegisterFunction("or", funcOr)
-	vr.RegisterFunction("gte", funcGreaterThanOrEqual)
-	vr.RegisterFunction("lte", funcLessThanOrEqual)
+
+	// Utility functions
+	vr.RegisterFunction("isEmpty", funcIsEmpty)
+	vr.RegisterFunction("isNull", funcIsNull)
+	vr.RegisterFunction("isUndefined", funcIsUndefined)
+	vr.RegisterFunction("typeOf", funcTypeOf)
+
+	// String matching functions
+	vr.RegisterFunction("matches", funcMatches)
+	vr.RegisterFunction("extract", funcExtract)
 }
 
 func funcAdd(args []interface{}) (interface{}, error) {
@@ -845,4 +901,1012 @@ func funcLessThanOrEqual(args []interface{}) (interface{}, error) {
 	}
 
 	return nil, fmt.Errorf("incomparable types for lte: %T and %T (after attempting numeric conversion)", args[0], args[1])
+}
+func funcAbs(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("abs requires exactly 1 argument")
+	}
+	num, err := toNumber(args[0])
+	if err != nil {
+		return nil, err
+	}
+	return math.Abs(num), nil
+}
+
+func funcCeil(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("ceil requires exactly 1 argument")
+	}
+	num, err := toNumber(args[0])
+	if err != nil {
+		return nil, err
+	}
+	return math.Ceil(num), nil
+}
+
+func funcFloor(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("floor requires exactly 1 argument")
+	}
+	num, err := toNumber(args[0])
+	if err != nil {
+		return nil, err
+	}
+	return math.Floor(num), nil
+}
+
+func funcPow(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("pow requires exactly 2 arguments")
+	}
+	base, err := toNumber(args[0])
+	if err != nil {
+		return nil, err
+	}
+	exp, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+	return math.Pow(base, exp), nil
+}
+
+func funcSqrt(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("sqrt requires exactly 1 argument")
+	}
+	num, err := toNumber(args[0])
+	if err != nil {
+		return nil, err
+	}
+	if num < 0 {
+		return nil, errors.New("cannot take square root of negative number")
+	}
+	return math.Sqrt(num), nil
+}
+
+func funcRandom(args []interface{}) (interface{}, error) {
+	if len(args) > 2 {
+		return nil, errors.New("random requires 0, 1, or 2 arguments")
+	}
+	if len(args) == 0 {
+		return rand.Float64(), nil
+	}
+	if len(args) == 1 {
+		max, err := toNumber(args[0])
+		if err != nil {
+			return nil, err
+		}
+		return rand.Float64() * max, nil
+	}
+	min, err := toNumber(args[0])
+	if err != nil {
+		return nil, err
+	}
+	max, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+	return rand.Float64()*(max-min) + min, nil
+}
+
+// Enhanced String Functions
+func funcSplit(args []interface{}) (interface{}, error) {
+	if len(args) < 1 || len(args) > 2 {
+		return nil, errors.New("split requires 1 or 2 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	delimiter := ","
+	if len(args) == 2 {
+		delimiter = fmt.Sprintf("%v", args[1])
+	}
+	parts := strings.Split(str, delimiter)
+	result := make([]interface{}, len(parts))
+	for i, part := range parts {
+		result[i] = part
+	}
+	return result, nil
+}
+
+func funcReplace(args []interface{}) (interface{}, error) {
+	if len(args) != 3 {
+		return nil, errors.New("replace requires exactly 3 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	oldStr := fmt.Sprintf("%v", args[1])
+	newStr := fmt.Sprintf("%v", args[2])
+	return strings.Replace(str, oldStr, newStr, 1), nil
+}
+
+func funcReplaceAll(args []interface{}) (interface{}, error) {
+	if len(args) != 3 {
+		return nil, errors.New("replaceAll requires exactly 3 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	oldStr := fmt.Sprintf("%v", args[1])
+	newStr := fmt.Sprintf("%v", args[2])
+	return strings.ReplaceAll(str, oldStr, newStr), nil
+}
+
+func funcIndexOf(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("indexOf requires exactly 2 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	substr := fmt.Sprintf("%v", args[1])
+	return strings.Index(str, substr), nil
+}
+
+func funcLastIndexOf(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("lastIndexOf requires exactly 2 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	substr := fmt.Sprintf("%v", args[1])
+	return strings.LastIndex(str, substr), nil
+}
+
+func funcStartsWith(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("startsWith requires exactly 2 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	prefix := fmt.Sprintf("%v", args[1])
+	return strings.HasPrefix(str, prefix), nil
+}
+
+func funcEndsWith(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("endsWith requires exactly 2 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	suffix := fmt.Sprintf("%v", args[1])
+	return strings.HasSuffix(str, suffix), nil
+}
+
+func funcPadStart(args []interface{}) (interface{}, error) {
+	if len(args) < 2 || len(args) > 3 {
+		return nil, errors.New("padStart requires 2 or 3 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	targetLen, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+	padStr := " "
+	if len(args) == 3 {
+		padStr = fmt.Sprintf("%v", args[2])
+	}
+
+	target := int(targetLen)
+	if target <= len(str) {
+		return str, nil
+	}
+
+	padLen := target - len(str)
+	if len(padStr) == 0 {
+		return str, nil
+	}
+
+	pad := strings.Repeat(padStr, (padLen/len(padStr))+1)[:padLen]
+	return pad + str, nil
+}
+
+func funcPadEnd(args []interface{}) (interface{}, error) {
+	if len(args) < 2 || len(args) > 3 {
+		return nil, errors.New("padEnd requires 2 or 3 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	targetLen, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+	padStr := " "
+	if len(args) == 3 {
+		padStr = fmt.Sprintf("%v", args[2])
+	}
+
+	target := int(targetLen)
+	if target <= len(str) {
+		return str, nil
+	}
+
+	padLen := target - len(str)
+	if len(padStr) == 0 {
+		return str, nil
+	}
+
+	pad := strings.Repeat(padStr, (padLen/len(padStr))+1)[:padLen]
+	return str + pad, nil
+}
+
+func funcRepeat(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("repeat requires exactly 2 arguments")
+	}
+	str := fmt.Sprintf("%v", args[0])
+	count, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+	if count < 0 {
+		return nil, errors.New("repeat count must be non-negative")
+	}
+	return strings.Repeat(str, int(count)), nil
+}
+
+// Enhanced Array Functions
+func funcSlice(args []interface{}) (interface{}, error) {
+	if len(args) < 2 || len(args) > 3 {
+		return nil, errors.New("slice requires 2 or 3 arguments")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("first argument must be an array")
+	}
+
+	start, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+	startIdx := int(start)
+	if startIdx < 0 {
+		startIdx = 0
+	}
+	if startIdx > len(array) {
+		startIdx = len(array)
+	}
+
+	endIdx := len(array)
+	if len(args) == 3 {
+		end, err := toNumber(args[2])
+		if err != nil {
+			return nil, err
+		}
+		endIdx = int(end)
+		if endIdx > len(array) {
+			endIdx = len(array)
+		}
+		if endIdx < startIdx {
+			endIdx = startIdx
+		}
+	}
+
+	return array[startIdx:endIdx], nil
+}
+
+func funcReverse(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("reverse requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+
+	result := make([]interface{}, len(array))
+	for i := 0; i < len(array); i++ {
+		result[i] = array[len(array)-1-i]
+	}
+	return result, nil
+}
+
+func funcSort(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("sort requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+
+	result := make([]interface{}, len(array))
+	copy(result, array)
+
+	sort.Slice(result, func(i, j int) bool {
+		return fmt.Sprintf("%v", result[i]) < fmt.Sprintf("%v", result[j])
+	})
+
+	return result, nil
+}
+
+func funcContains(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("contains requires exactly 2 arguments")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("first argument must be an array")
+	}
+
+	searchValue := args[1]
+	for _, item := range array {
+		if reflect.DeepEqual(item, searchValue) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func funcArrayIndexOf(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("arrayIndexOf requires exactly 2 arguments")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("first argument must be an array")
+	}
+
+	searchValue := args[1]
+	for i, item := range array {
+		if reflect.DeepEqual(item, searchValue) {
+			return i, nil
+		}
+	}
+	return -1, nil
+}
+
+func funcUnique(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("unique requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+
+	seen := make(map[string]bool)
+	result := make([]interface{}, 0)
+
+	for _, item := range array {
+		key := fmt.Sprintf("%v", item)
+		if !seen[key] {
+			seen[key] = true
+			result = append(result, item)
+		}
+	}
+
+	return result, nil
+}
+
+func funcFlatten(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("flatten requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+
+	result := make([]interface{}, 0)
+	for _, item := range array {
+		if subArray, ok := item.([]interface{}); ok {
+			result = append(result, subArray...)
+		} else {
+			result = append(result, item)
+		}
+	}
+
+	return result, nil
+}
+
+func funcMax(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("max requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+	if len(array) == 0 {
+		return nil, errors.New("cannot find max of empty array")
+	}
+
+	max, err := toNumber(array[0])
+	if err != nil {
+		return nil, err
+	}
+
+	for i := 1; i < len(array); i++ {
+		num, err := toNumber(array[i])
+		if err != nil {
+			return nil, err
+		}
+		if num > max {
+			max = num
+		}
+	}
+
+	return max, nil
+}
+
+func funcMin(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("min requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+	if len(array) == 0 {
+		return nil, errors.New("cannot find min of empty array")
+	}
+
+	min, err := toNumber(array[0])
+	if err != nil {
+		return nil, err
+	}
+
+	for i := 1; i < len(array); i++ {
+		num, err := toNumber(array[i])
+		if err != nil {
+			return nil, err
+		}
+		if num < min {
+			min = num
+		}
+	}
+
+	return min, nil
+}
+
+func funcSum(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("sum requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+
+	sum := 0.0
+	for _, item := range array {
+		num, err := toNumber(item)
+		if err != nil {
+			return nil, err
+		}
+		sum += num
+	}
+
+	return sum, nil
+}
+
+func funcAverage(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("average requires exactly 1 argument")
+	}
+	array, ok := args[0].([]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an array")
+	}
+	if len(array) == 0 {
+		return nil, errors.New("cannot calculate average of empty array")
+	}
+
+	sum := 0.0
+	for _, item := range array {
+		num, err := toNumber(item)
+		if err != nil {
+			return nil, err
+		}
+		sum += num
+	}
+
+	return sum / float64(len(array)), nil
+}
+
+// Object Functions
+func funcKeys(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("keys requires exactly 1 argument")
+	}
+	obj, ok := args[0].(map[string]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an object")
+	}
+
+	keys := make([]interface{}, 0, len(obj))
+	for key := range obj {
+		keys = append(keys, key)
+	}
+
+	return keys, nil
+}
+
+func funcValues(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("values requires exactly 1 argument")
+	}
+	obj, ok := args[0].(map[string]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an object")
+	}
+
+	values := make([]interface{}, 0, len(obj))
+	for _, value := range obj {
+		values = append(values, value)
+	}
+
+	return values, nil
+}
+
+func funcEntries(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("entries requires exactly 1 argument")
+	}
+	obj, ok := args[0].(map[string]interface{})
+	if !ok {
+		return nil, errors.New("argument must be an object")
+	}
+
+	entries := make([]interface{}, 0, len(obj))
+	for key, value := range obj {
+		entry := []interface{}{key, value}
+		entries = append(entries, entry)
+	}
+
+	return entries, nil
+}
+
+func funcHasProperty(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("hasProperty requires exactly 2 arguments")
+	}
+	obj, ok := args[0].(map[string]interface{})
+	if !ok {
+		return nil, errors.New("first argument must be an object")
+	}
+
+	key := fmt.Sprintf("%v", args[1])
+	_, exists := obj[key]
+	return exists, nil
+}
+
+func funcGet(args []interface{}) (interface{}, error) {
+	if len(args) < 2 || len(args) > 3 {
+		return nil, errors.New("get requires 2 or 3 arguments")
+	}
+	obj, ok := args[0].(map[string]interface{})
+	if !ok {
+		return nil, errors.New("first argument must be an object")
+	}
+
+	key := fmt.Sprintf("%v", args[1])
+	if value, exists := obj[key]; exists {
+		return value, nil
+	}
+
+	if len(args) == 3 {
+		return args[2], nil
+	}
+
+	return nil, nil
+}
+
+func funcMerge(args []interface{}) (interface{}, error) {
+	if len(args) < 1 {
+		return nil, errors.New("merge requires at least 1 argument")
+	}
+
+	result := make(map[string]interface{})
+
+	for _, arg := range args {
+		obj, ok := arg.(map[string]interface{})
+		if !ok {
+			return nil, errors.New("all arguments must be objects")
+		}
+
+		for key, value := range obj {
+			result[key] = value
+		}
+	}
+
+	return result, nil
+}
+
+// Enhanced Date Functions
+func funcParseDate(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("parseDate requires exactly 1 argument")
+	}
+
+	var t time.Time
+	var err error
+
+	switch v := args[0].(type) {
+	case string:
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format")
+		}
+	case time.Time:
+		t = v
+	default:
+		return nil, errors.New("argument must be a date string or time object")
+	}
+
+	return t, nil
+}
+
+func funcAddMonths(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("addMonths requires exactly 2 arguments")
+	}
+
+	var t time.Time
+	switch v := args[0].(type) {
+	case time.Time:
+		t = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format")
+		}
+	default:
+		return nil, errors.New("first argument must be a date")
+	}
+
+	months, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+
+	return t.AddDate(0, int(months), 0), nil
+}
+
+func funcAddYears(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("addYears requires exactly 2 arguments")
+	}
+
+	var t time.Time
+	switch v := args[0].(type) {
+	case time.Time:
+		t = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format")
+		}
+	default:
+		return nil, errors.New("first argument must be a date")
+	}
+
+	years, err := toNumber(args[1])
+	if err != nil {
+		return nil, err
+	}
+
+	return t.AddDate(int(years), 0, 0), nil
+}
+
+func funcDiffDays(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("diffDays requires exactly 2 arguments")
+	}
+
+	var t1, t2 time.Time
+
+	switch v := args[0].(type) {
+	case time.Time:
+		t1 = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t1, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format for first argument")
+		}
+	default:
+		return nil, errors.New("first argument must be a date")
+	}
+
+	switch v := args[1].(type) {
+	case time.Time:
+		t2 = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t2, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format for second argument")
+		}
+	default:
+		return nil, errors.New("second argument must be a date")
+	}
+
+	diff := t2.Sub(t1)
+	days := int(math.Abs(diff.Hours() / 24))
+	return days, nil
+}
+
+func funcStartOfDay(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("startOfDay requires exactly 1 argument")
+	}
+
+	var t time.Time
+	switch v := args[0].(type) {
+	case time.Time:
+		t = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format")
+		}
+	default:
+		return nil, errors.New("argument must be a date")
+	}
+
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location()), nil
+}
+
+func funcEndOfDay(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("endOfDay requires exactly 1 argument")
+	}
+
+	var t time.Time
+	switch v := args[0].(type) {
+	case time.Time:
+		t = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format")
+		}
+	default:
+		return nil, errors.New("argument must be a date")
+	}
+
+	return time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 59, 999999999, t.Location()), nil
+}
+
+func funcIsAfter(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("isAfter requires exactly 2 arguments")
+	}
+
+	var t1, t2 time.Time
+
+	switch v := args[0].(type) {
+	case time.Time:
+		t1 = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t1, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format for first argument")
+		}
+	default:
+		return nil, errors.New("first argument must be a date")
+	}
+
+	switch v := args[1].(type) {
+	case time.Time:
+		t2 = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t2, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format for second argument")
+		}
+	default:
+		return nil, errors.New("second argument must be a date")
+	}
+
+	return t1.After(t2), nil
+}
+
+func funcIsBefore(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("isBefore requires exactly 2 arguments")
+	}
+
+	var t1, t2 time.Time
+
+	switch v := args[0].(type) {
+	case time.Time:
+		t1 = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t1, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format for first argument")
+		}
+	default:
+		return nil, errors.New("first argument must be a date")
+	}
+
+	switch v := args[1].(type) {
+	case time.Time:
+		t2 = v
+	case string:
+		var err error
+		formats := []string{time.RFC3339, time.RFC1123, "2006-01-02", "2006-01-02 15:04:05"}
+		for _, format := range formats {
+			t2, err = time.Parse(format, v)
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			return nil, errors.New("invalid date format for second argument")
+		}
+	default:
+		return nil, errors.New("second argument must be a date")
+	}
+
+	return t1.Before(t2), nil
+}
+
+// Utility Functions
+func funcIsEmpty(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("isEmpty requires exactly 1 argument")
+	}
+
+	value := args[0]
+	if value == nil {
+		return true, nil
+	}
+
+	switch v := value.(type) {
+	case string:
+		return strings.TrimSpace(v) == "", nil
+	case []interface{}:
+		return len(v) == 0, nil
+	case map[string]interface{}:
+		return len(v) == 0, nil
+	case int:
+		return v == 0, nil
+	case float64:
+		return v == 0, nil
+	case bool:
+		return !v, nil
+	default:
+		return false, nil
+	}
+}
+
+func funcIsNull(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("isNull requires exactly 1 argument")
+	}
+	return args[0] == nil, nil
+}
+
+func funcIsUndefined(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("isUndefined requires exactly 1 argument")
+	}
+	// In Go, we don't have undefined like JavaScript, so we check for nil
+	return args[0] == nil, nil
+}
+
+func funcTypeOf(args []interface{}) (interface{}, error) {
+	if len(args) != 1 {
+		return nil, errors.New("typeOf requires exactly 1 argument")
+	}
+
+	value := args[0]
+	if value == nil {
+		return "null", nil
+	}
+
+	switch value.(type) {
+	case bool:
+		return "boolean", nil
+	case int, int32, int64, float32, float64:
+		return "number", nil
+	case string:
+		return "string", nil
+	case []interface{}:
+		return "array", nil
+	case map[string]interface{}:
+		return "object", nil
+	case time.Time:
+		return "date", nil
+	default:
+		return reflect.TypeOf(value).String(), nil
+	}
+}
+
+// String Matching Functions
+func funcMatches(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("matches requires exactly 2 arguments")
+	}
+
+	str := fmt.Sprintf("%v", args[0])
+	pattern := fmt.Sprintf("%v", args[1])
+
+	matched, err := regexp.MatchString(pattern, str)
+	if err != nil {
+		return nil, fmt.Errorf("invalid regular expression pattern: %v", err)
+	}
+
+	return matched, nil
+}
+
+func funcExtract(args []interface{}) (interface{}, error) {
+	if len(args) != 2 {
+		return nil, errors.New("extract requires exactly 2 arguments")
+	}
+
+	str := fmt.Sprintf("%v", args[0])
+	pattern := fmt.Sprintf("%v", args[1])
+
+	regex, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid regular expression pattern: %v", err)
+	}
+
+	match := regex.FindString(str)
+	if match == "" {
+		return nil, nil
+	}
+
+	return match, nil
 }
