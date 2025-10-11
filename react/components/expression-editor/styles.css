@@ -1,0 +1,203 @@
+/* Add these CSS fixes to your app.css or create a separate editor.css file */
+
+/* 1. Fix the aggressive textarea resets that break overlay alignment */
+.advanced-expression-textarea {
+  /* Override global resets specifically for the editor */
+  padding: 12px !important; /* Match editorSharedStyles.padding */
+  border: 1px solid transparent !important; /* Allow border for container */
+  background: transparent !important;
+  outline: none !important;
+
+  /* Ensure proper text rendering for overlay alignment */
+  font-family: var(
+    --font-mono,
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    Courier,
+    monospace
+  ) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+
+  /* Critical for overlay alignment */
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}
+
+/* 2. Ensure Shiki's pre/code elements maintain proper styling */
+.advanced-expression-textarea + div pre {
+  /* Don't let global resets affect Shiki's output */
+  padding: 12px !important; /* Match textarea padding exactly */
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+
+  /* Critical typography matching */
+  font-family: var(
+    --font-mono,
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    Courier,
+    monospace
+  ) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+
+  /* Positioning for overlay */
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  overflow: auto;
+  box-sizing: border-box !important;
+}
+
+.advanced-expression-textarea + div pre code {
+  /* Prevent code element from adding extra styling */
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+  white-space: inherit !important;
+  word-break: inherit !important;
+}
+
+/* 3. Editor container positioning */
+.editor-area-wrapper {
+  position: relative;
+  isolation: isolate; /* Create new stacking context */
+}
+
+/* 4. Ensure textarea has higher z-index for interaction */
+.advanced-expression-textarea {
+  position: relative;
+  z-index: 2;
+  resize: none;
+}
+
+/* 5. Syntax highlight overlay positioning */
+.syntax-highlight-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: auto;
+}
+
+/* 6. Debug styles (add temporarily to verify overlay alignment) */
+.debug-highlight-overlay {
+  /* Uncomment these for debugging overlay alignment */
+  /* border: 2px solid red !important; */
+  /* background: rgba(255, 0, 0, 0.1) !important; */
+}
+
+.debug-textarea {
+  /* Uncomment these for debugging textarea alignment */
+  /* border: 2px solid blue !important; */
+  /* background: rgba(0, 0, 255, 0.1) !important; */
+}
+
+/* 7. Specific overrides for your design system */
+.wakflo-expression-editor textarea {
+  /* Override any Wakflo design system resets */
+  padding: 12px !important;
+  font-family: var(
+    --font-mono,
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    Courier,
+    monospace
+  ) !important;
+}
+
+.wakflo-expression-editor .advanced-expression-textarea {
+  padding: 12px !important;
+  font-family: var(
+    --font-mono,
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    Courier,
+    monospace
+  ) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+}
+
+.wakflo-expression-editor .syntax-highlight-overlay pre {
+  padding: 12px !important;
+  margin: 0 !important;
+  font-family: var(
+    --font-mono,
+    "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    Menlo,
+    Courier,
+    monospace
+  ) !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  background: transparent !important;
+  border: none !important;
+  box-sizing: border-box !important;
+}
+
+/* 8. Ensure dark mode compatibility */
+.dark .advanced-expression-textarea + div pre {
+  color: #d4d4d4; /* Match your theme's default foreground */
+}
+
+.dark .advanced-expression-textarea + div pre code {
+  color: inherit;
+}
+
+/* 9. Prevent text selection on overlay */
+.syntax-highlight-overlay * {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* 10. Scrollbar synchronization */
+.advanced-expression-textarea,
+.syntax-highlight-overlay pre {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+}
+
+.advanced-expression-textarea::-webkit-scrollbar,
+.syntax-highlight-overlay pre::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.advanced-expression-textarea::-webkit-scrollbar-thumb,
+.syntax-highlight-overlay pre::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 3px;
+}
+
+.advanced-expression-textarea::-webkit-scrollbar-track,
+.syntax-highlight-overlay pre::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -1,4 +1,4 @@
-import { OptionsBuilder } from "./options-builder";
+import { OptionsBuilder } from './options-builder'
 import {
   type Condition,
   ConditionType,
@@ -7,18 +7,19 @@ import {
   type DynamicSource,
   type Field,
   FieldType,
+  type FileFieldConfig,
   type Option,
   type OptionsConfig,
   OptionsType,
   type ValidationRule,
   ValidationType,
-} from "./types";
+} from './types'
 
 /**
  * FieldBuilder provides a fluent API for creating form fields
  */
 export class FieldBuilder {
-  protected field: Field;
+  protected field: Field
 
   /**
    * Creates a new field builder
@@ -34,7 +35,7 @@ export class FieldBuilder {
       required: false,
       properties: {},
       order: 0,
-    };
+    }
   }
 
   /**
@@ -42,8 +43,8 @@ export class FieldBuilder {
    * @param required Whether the field is required
    */
   required(required = true): this {
-    this.field.required = required;
-    return this;
+    this.field.required = required
+    return this
   }
 
   /**
@@ -51,8 +52,8 @@ export class FieldBuilder {
    * @param placeholder Placeholder text
    */
   placeholder(placeholder: string): this {
-    this.field.placeholder = placeholder;
-    return this;
+    this.field.placeholder = placeholder
+    return this
   }
 
   /**
@@ -60,8 +61,8 @@ export class FieldBuilder {
    * @param helpText Help text to display
    */
   helpText(helpText: string): this {
-    this.field.helpText = helpText;
-    return this;
+    this.field.helpText = helpText
+    return this
   }
 
   /**
@@ -69,8 +70,8 @@ export class FieldBuilder {
    * @param value Default value
    */
   defaultValue(value: any): this {
-    this.field.defaultValue = value;
-    return this;
+    this.field.defaultValue = value
+    return this
   }
 
   /**
@@ -78,8 +79,8 @@ export class FieldBuilder {
    * @param order Display order
    */
   order(order: number): this {
-    this.field.order = order;
-    return this;
+    this.field.order = order
+    return this
   }
 
   /**
@@ -88,8 +89,9 @@ export class FieldBuilder {
    * @param value Property value
    */
   property(key: string, value: any): this {
-    this.field.properties![key] = value;
-    return this;
+    this.field.properties = this.field.properties || {}
+    this.field.properties[key] = value
+    return this
   }
 
   /**
@@ -97,8 +99,8 @@ export class FieldBuilder {
    * @param condition Condition for requirement
    */
   requiredIf(condition: Condition): this {
-    this.field.requiredIf = condition;
-    return this;
+    this.field.requiredIf = condition
+    return this
   }
 
   /**
@@ -110,10 +112,10 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "eq",
+      operator: 'eq',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -125,10 +127,10 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "neq",
+      operator: 'neq',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -140,10 +142,10 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "gt",
+      operator: 'gt',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -155,10 +157,10 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "lt",
+      operator: 'lt',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -169,8 +171,8 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Exists,
       field: fieldId,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -181,8 +183,8 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.And,
       conditions,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -193,8 +195,8 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Or,
       conditions,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -205,8 +207,8 @@ export class FieldBuilder {
     this.field.requiredIf = {
       type: ConditionType.Expression,
       expression,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -214,8 +216,8 @@ export class FieldBuilder {
    * @param condition Condition determining visibility
    */
   visibleWhen(condition: Condition): this {
-    this.field.visible = condition;
-    return this;
+    this.field.visible = condition
+    return this
   }
 
   /**
@@ -227,10 +229,10 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "eq",
+      operator: 'eq',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -242,10 +244,10 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "neq",
+      operator: 'neq',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -257,10 +259,10 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "gt",
+      operator: 'gt',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -272,10 +274,10 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "lt",
+      operator: 'lt',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -286,8 +288,8 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Exists,
       field: fieldId,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -298,8 +300,8 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.And,
       conditions,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -310,8 +312,8 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Or,
       conditions,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -322,8 +324,8 @@ export class FieldBuilder {
     this.field.visible = {
       type: ConditionType.Expression,
       expression,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -331,8 +333,8 @@ export class FieldBuilder {
    * @param condition Condition determining enablement
    */
   enabledWhen(condition: Condition): this {
-    this.field.enabled = condition;
-    return this;
+    this.field.enabled = condition
+    return this
   }
 
   /**
@@ -344,10 +346,10 @@ export class FieldBuilder {
     this.field.enabled = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "eq",
+      operator: 'eq',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -359,10 +361,10 @@ export class FieldBuilder {
     this.field.enabled = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "neq",
+      operator: 'neq',
       value,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -373,8 +375,8 @@ export class FieldBuilder {
     this.field.enabled = {
       type: ConditionType.Exists,
       field: fieldId,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -383,10 +385,10 @@ export class FieldBuilder {
    */
   addValidation(rule: ValidationRule): this {
     if (!this.field.validationRules) {
-      this.field.validationRules = [];
+      this.field.validationRules = []
     }
-    this.field.validationRules.push(rule);
-    return this;
+    this.field.validationRules.push(rule)
+    return this
   }
 
   /**
@@ -397,7 +399,7 @@ export class FieldBuilder {
     return this.addValidation({
       type: ValidationType.Required,
       message,
-    });
+    })
   }
 
   /**
@@ -410,7 +412,7 @@ export class FieldBuilder {
       type: ValidationType.MinLength,
       message,
       parameters: min,
-    });
+    })
   }
 
   /**
@@ -423,7 +425,7 @@ export class FieldBuilder {
       type: ValidationType.MaxLength,
       message,
       parameters: max,
-    });
+    })
   }
 
   /**
@@ -436,7 +438,7 @@ export class FieldBuilder {
       type: ValidationType.Pattern,
       message,
       parameters: pattern,
-    });
+    })
   }
 
   /**
@@ -449,7 +451,7 @@ export class FieldBuilder {
       type: ValidationType.Min,
       message,
       parameters: min,
-    });
+    })
   }
 
   /**
@@ -462,7 +464,7 @@ export class FieldBuilder {
       type: ValidationType.Max,
       message,
       parameters: max,
-    });
+    })
   }
 
   /**
@@ -473,7 +475,7 @@ export class FieldBuilder {
     return this.addValidation({
       type: ValidationType.Email,
       message,
-    });
+    })
   }
 
   /**
@@ -484,7 +486,7 @@ export class FieldBuilder {
     return this.addValidation({
       type: ValidationType.URL,
       message,
-    });
+    })
   }
 
   /**
@@ -497,7 +499,7 @@ export class FieldBuilder {
       type: ValidationType.FileType,
       message,
       parameters: allowedTypes,
-    });
+    })
   }
 
   /**
@@ -507,26 +509,10 @@ export class FieldBuilder {
    */
   validateFileSize(maxSize: number, message: string): this {
     return this.addValidation({
-      type: ValidationType.FileType,
+      type: ValidationType.FileSize,
       message,
       parameters: maxSize,
-    });
-  }
-
-  /**
-   * Adds an image dimensions validation rule
-   * @param dimensions Image dimension constraints
-   * @param message Validation error message
-   */
-  validateImageDimensions(
-    dimensions: Record<string, any>,
-    message: string,
-  ): this {
-    return this.addValidation({
-      type: ValidationType.ImageDimensions,
-      message,
-      parameters: dimensions,
-    });
+    })
   }
 
   /**
@@ -539,7 +525,7 @@ export class FieldBuilder {
       type: ValidationType.Dependency,
       message,
       parameters: dependency,
-    });
+    })
   }
 
   /**
@@ -550,7 +536,7 @@ export class FieldBuilder {
     return this.addValidation({
       type: ValidationType.Unique,
       message,
-    });
+    })
   }
 
   /**
@@ -563,7 +549,7 @@ export class FieldBuilder {
       type: ValidationType.Custom,
       message,
       parameters: params,
-    });
+    })
   }
 
   /**
@@ -574,8 +560,8 @@ export class FieldBuilder {
     this.field.options = {
       type: OptionsType.Static,
       static: options,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -587,35 +573,35 @@ export class FieldBuilder {
   ): DynamicOptionsFunctionBuilder {
     // Create a dynamic options source
     const source: DynamicSource = {
-      type: "function",
+      type: 'function',
       parameters: {},
-    };
+    }
 
     // Set function name or generate one for direct function
-    if (typeof functionNameOrFn === "string") {
-      source.functionName = functionNameOrFn;
+    if (typeof functionNameOrFn === 'string') {
+      source.functionName = functionNameOrFn
     } else {
       // Generate a unique name for the function
-      const uniqueName = `direct_func_${Date.now()}`;
-      source.functionName = uniqueName;
-      source.directFunction = functionNameOrFn;
+      const uniqueName = `direct_func_${Date.now()}`
+      source.functionName = uniqueName
+      source.directFunction = functionNameOrFn
     }
 
     // Create a DynamicOptionsBuilder to configure the source
-    const optionsBuilder = new OptionsBuilder().dynamic();
-    optionsBuilder.withSource(source);
+    const optionsBuilder = new OptionsBuilder().dynamic()
+    optionsBuilder.setDynamicSource(source)
 
     // Set the options on the field
-    this.field.options = optionsBuilder.build();
+    this.field.options = optionsBuilder.build()
 
     // Create dynamic field config
     const config: DynamicFieldConfig = {
       functionName: source.functionName,
       arguments: {},
-    };
+    }
 
     // Return a builder to configure the function options
-    return new DynamicOptionsFunctionBuilder(optionsBuilder, config);
+    return new DynamicOptionsFunctionBuilder(optionsBuilder, config)
   }
 
   /**
@@ -626,8 +612,8 @@ export class FieldBuilder {
     this.field.options = {
       type: OptionsType.Dynamic,
       dynamicSource: source,
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -639,27 +625,28 @@ export class FieldBuilder {
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Store the config in field properties
-    this.field.properties!.dynamicFunction = config;
+    this.field.properties = this.field.properties ?? {}
+    this.field.properties.dynamicFunction = config
 
     // Return a builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
    * Checks if the field has a dynamic function
    */
   hasDynamicFunction(): boolean {
-    return this.field.properties!.dynamicFunction !== undefined;
+    return this.field.properties?.dynamicFunction !== undefined
   }
 
   /**
    * Gets the dynamic function config for the field
    */
   getDynamicFunctionConfig(): DynamicFieldConfig | undefined {
-    return this.field.properties!.dynamicFunction as DynamicFieldConfig;
+    return this.field.properties?.dynamicFunction as DynamicFieldConfig
   }
 
   /**
@@ -677,8 +664,8 @@ export class FieldBuilder {
         field: dependentField,
         valueMap,
       },
-    };
-    return this;
+    }
+    return this
   }
 
   /**
@@ -687,27 +674,27 @@ export class FieldBuilder {
    * @param label Option label
    */
   addOption(value: any, label: string): this {
-    const option: Option = { value, label };
+    const option: Option = { value, label }
 
     if (!this.field.options) {
       this.field.options = {
         type: OptionsType.Static,
         static: [option],
-      };
+      }
     } else if (this.field.options.type === OptionsType.Static) {
       if (!this.field.options.static) {
-        this.field.options.static = [];
+        this.field.options.static = []
       }
-      this.field.options.static.push(option);
+      this.field.options.static.push(option)
     } else {
       // Convert to static options if it was another type
       this.field.options = {
         type: OptionsType.Static,
         static: [option],
-      };
+      }
     }
 
-    return this;
+    return this
   }
 
   /**
@@ -719,21 +706,21 @@ export class FieldBuilder {
       this.field.options = {
         type: OptionsType.Static,
         static: options,
-      };
+      }
     } else if (this.field.options.type === OptionsType.Static) {
       if (!this.field.options.static) {
-        this.field.options.static = [];
+        this.field.options.static = []
       }
-      this.field.options.static.push(...options);
+      this.field.options.static.push(...options)
     } else {
       // Convert to static options if it was another type
       this.field.options = {
         type: OptionsType.Static,
         static: options,
-      };
+      }
     }
 
-    return this;
+    return this
   }
 
   /**
@@ -750,14 +737,14 @@ export class FieldBuilder {
     labelPath: string,
   ): this {
     const source: DynamicSource = {
-      type: "api",
+      type: 'api',
       endpoint,
       method,
       valuePath,
       labelPath,
-    };
+    }
 
-    return this.withDynamicOptions(source);
+    return this.withDynamicOptions(source)
   }
 
   /**
@@ -766,9 +753,9 @@ export class FieldBuilder {
    */
   withOptionsRefreshingOn(...fieldIDs: string[]): this {
     if (this.field.options?.dynamicSource) {
-      this.field.options.dynamicSource.refreshOn = fieldIDs;
+      this.field.options.dynamicSource.refreshOn = fieldIDs
     }
-    return this;
+    return this
   }
 
   /**
@@ -780,11 +767,11 @@ export class FieldBuilder {
       this.field.options = {
         type: OptionsType.Dynamic,
         dynamicSource: config.dynamicSource,
-      };
+      }
     } else {
-      this.field.options = config;
+      this.field.options = config
     }
-    return this;
+    return this
   }
 
   /**
@@ -792,8 +779,9 @@ export class FieldBuilder {
    * @param functionName Function name
    */
   dynamicValue(functionName: string): DynamicFunctionBuilder {
-    this.field.properties!.dynamicValue = true;
-    return this.withDynamicFunction(functionName);
+    this.field.properties = this.field.properties ?? {}
+    this.field.properties.dynamicValue = true
+    return this.withDynamicFunction(functionName)
   }
 
   /**
@@ -809,7 +797,7 @@ export class FieldBuilder {
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Add validation rule
     this.addValidation({
@@ -818,10 +806,10 @@ export class FieldBuilder {
       parameters: {
         dynamicFunction: config,
       },
-    });
+    })
 
     // Return builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
@@ -829,28 +817,30 @@ export class FieldBuilder {
    * @param functionName Function name
    */
   autocompleteField(functionName: string): DynamicFunctionBuilder | null {
+      // Ensure properties object exists
+    this.field.properties = this.field.properties ?? {}
     if (
       this.field.type !== FieldType.Text &&
       this.field.type !== FieldType.Email &&
       this.field.type !== FieldType.Password
     ) {
       // Only applicable to text-like fields
-      return null;
+      return null
     }
 
-    this.field.properties!.autocomplete = true;
+    this.field.properties.autocomplete = true
 
     // Create dynamic field config
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Store the config
-    this.field.properties!.autocompleteFunction = config;
+    this.field.properties.autocompleteFunction = config
 
     // Return builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
@@ -858,19 +848,21 @@ export class FieldBuilder {
    * @param functionName Function name
    */
   liveSearch(functionName: string): DynamicFunctionBuilder {
-    this.field.properties!.liveSearch = true;
+    // Ensure properties object exists
+    this.field.properties = this.field.properties ?? {}
+    this.field.properties.liveSearch = true
 
     // Create dynamic field config
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Store the config
-    this.field.properties!.searchFunction = config;
+    this.field.properties.searchFunction = config
 
     // Return builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
@@ -878,19 +870,21 @@ export class FieldBuilder {
    * @param functionName Function name
    */
   dataSource(functionName: string): DynamicFunctionBuilder {
-    this.field.properties!.dataSource = true;
+    // Ensure properties object exists
+    this.field.properties = this.field.properties ?? {}
+    this.field.properties.dataSource = true
 
     // Create dynamic field config
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Store the config
-    this.field.properties!.dataSourceFunction = config;
+    this.field.properties.dataSourceFunction = config
 
     // Return builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
@@ -898,19 +892,21 @@ export class FieldBuilder {
    * @param functionName Function name
    */
   formatter(functionName: string): DynamicFunctionBuilder {
-    this.field.properties!.formatter = true;
+    // Ensure properties object exists
+    this.field.properties = this.field.properties ?? {}
+    this.field.properties.formatter = true
 
     // Create dynamic field config
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Store the config
-    this.field.properties!.formatterFunction = config;
+    this.field.properties.formatterFunction = config
 
     // Return builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
@@ -918,19 +914,21 @@ export class FieldBuilder {
    * @param functionName Function name
    */
   parser(functionName: string): DynamicFunctionBuilder {
-    this.field.properties!.parser = true;
+    // Ensure properties object exists
+    this.field.properties = this.field.properties ?? {}
+    this.field.properties.parser = true
 
     // Create dynamic field config
     const config: DynamicFieldConfig = {
       functionName,
       arguments: {},
-    };
+    }
 
     // Store the config
-    this.field.properties!.parserFunction = config;
+    this.field.properties.parserFunction = config
 
     // Return builder for configuring the dynamic function
-    return new DynamicFunctionBuilder(this, config);
+    return new DynamicFunctionBuilder(this, config)
   }
 
   /**
@@ -940,10 +938,10 @@ export class FieldBuilder {
    */
   defaultWhen(condition: Condition, value: any): this {
     if (!this.field.defaultWhen) {
-      this.field.defaultWhen = [];
+      this.field.defaultWhen = []
     }
-    this.field.defaultWhen.push({ condition, value });
-    return this;
+    this.field.defaultWhen.push({ condition, value })
+    return this
   }
 
   /**
@@ -956,10 +954,10 @@ export class FieldBuilder {
     const condition = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "eq",
+      operator: 'eq',
       value: equals,
-    };
-    return this.defaultWhen(condition, value);
+    }
+    return this.defaultWhen(condition, value)
   }
 
   /**
@@ -972,10 +970,10 @@ export class FieldBuilder {
     const condition = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "neq",
+      operator: 'neq',
       value: notEquals,
-    };
-    return this.defaultWhen(condition, value);
+    }
+    return this.defaultWhen(condition, value)
   }
 
   /**
@@ -988,10 +986,10 @@ export class FieldBuilder {
     const condition = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "gt",
+      operator: 'gt',
       value: greaterThan,
-    };
-    return this.defaultWhen(condition, value);
+    }
+    return this.defaultWhen(condition, value)
   }
 
   /**
@@ -1004,10 +1002,10 @@ export class FieldBuilder {
     const condition = {
       type: ConditionType.Simple,
       field: fieldId,
-      operator: "lt",
+      operator: 'lt',
       value: lessThan,
-    };
-    return this.defaultWhen(condition, value);
+    }
+    return this.defaultWhen(condition, value)
   }
 
   /**
@@ -1019,8 +1017,8 @@ export class FieldBuilder {
     const condition = {
       type: ConditionType.Exists,
       field: fieldId,
-    };
-    return this.defaultWhen(condition, value);
+    }
+    return this.defaultWhen(condition, value)
   }
 
   /**
@@ -1032,8 +1030,215 @@ export class FieldBuilder {
     const condition = {
       type: ConditionType.Expression,
       expression,
-    };
-    return this.defaultWhen(condition, value);
+    }
+    return this.defaultWhen(condition, value)
+  }
+
+  /**
+   * Adds an image dimensions validation rule for FileData objects
+   * @param dimensions Image dimension constraints
+   * @param message Validation error message
+   */
+  validateImageDimensions(
+    dimensions: {
+      maxWidth?: number
+      maxHeight?: number
+      minWidth?: number
+      minHeight?: number
+      exactWidth?: number
+      exactHeight?: number
+    },
+    message: string,
+  ): this {
+    return this.addValidation({
+      type: ValidationType.ImageDimensions,
+      message,
+      parameters: dimensions,
+    })
+  }
+
+  /**
+   * Sets file-specific configuration for the field
+   * @param config File field configuration
+   */
+  withFileConfig(config: FileFieldConfig): this {
+    this.field.fileConfig = config
+    return this
+  }
+
+  /**
+   * Sets accepted file types for file uploads
+   * @param types MIME types or file extensions
+   */
+  acceptedFileTypes(...types: string[]): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.acceptedFileTypes = types
+    return this
+  }
+
+  /**
+   * Sets maximum file size for file uploads
+   * @param sizeBytes Maximum size in bytes
+   */
+  maxFileSize(sizeBytes: number): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.maxFileSize = sizeBytes
+    return this
+  }
+
+  /**
+   * Sets minimum file size for file uploads
+   * @param sizeBytes Minimum size in bytes
+   */
+  minFileSize(sizeBytes: number): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.minFileSize = sizeBytes
+    return this
+  }
+
+  /**
+   * Allows multiple file selection
+   * @param allow Whether to allow multiple files
+   */
+  allowMultipleFiles(allow = true): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.allowMultiple = allow
+    return this
+  }
+
+  /**
+   * Shows mode toggle for file/text input
+   * @param show Whether to show mode toggle
+   */
+  showModeToggle(show = true): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.showModeToggle = show
+    return this
+  }
+
+  /**
+   * Sets maximum image dimensions
+   * @param width Maximum width in pixels
+   * @param height Maximum height in pixels
+   */
+  maxImageDimensions(width: number, height: number): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.maxImageWidth = width
+    this.field.fileConfig.maxImageHeight = height
+    return this
+  }
+
+  /**
+   * Sets minimum image dimensions
+   * @param width Minimum width in pixels
+   * @param height Minimum height in pixels
+   */
+  minImageDimensions(width: number, height: number): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.minImageWidth = width
+    this.field.fileConfig.minImageHeight = height
+    return this
+  }
+
+  /**
+   * Requires specific image dimensions
+   * @param require Whether to require specific dimensions
+   */
+  requireImageDimensions(require = true): this {
+    if (!this.field.fileConfig) {
+      this.field.fileConfig = {}
+    }
+    this.field.fileConfig.requireImageDimensions = require
+    return this
+  }
+
+  /**
+   * Convenience method for common file type restrictions
+   */
+  imagesOnly(): this {
+    return this.acceptedFileTypes(
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'image/webp',
+    ).validateFileType(
+      ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+      'Only image files are allowed',
+    )
+  }
+
+  /**
+   * Convenience method for document files
+   */
+  documentsOnly(): this {
+    return this.acceptedFileTypes(
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/plain',
+    ).validateFileType(
+      [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'text/plain',
+      ],
+      'Only document files are allowed',
+    )
+  }
+
+  /**
+   * Convenience method for common file size limits
+   */
+  maxSizeMB(megabytes: number): this {
+    const bytes = megabytes * 1024 * 1024
+    return this.maxFileSize(bytes).validateFileSize(
+      bytes,
+      `File size must be less than ${megabytes}MB`,
+    )
+  }
+
+  /**
+   * Sets a default FileData value for the field
+   * @param fileData Default FileData object
+   */
+  defaultFileValue(fileData: {
+    fileName: string
+    url?: string
+    src?: string
+    path?: string
+    mimeType?: string
+    size?: number
+    uploadedAt?: string
+  }): this {
+    // Ensure we have at least one URL/path property
+    if (!fileData.url && !fileData.src && !fileData.path) {
+      throw new Error('FileData must have at least one of: url, src, or path')
+    }
+
+    const value = { ...fileData }
+    value.src = value.src ?? value.url
+    value.path = value.path ?? value.url
+    value.mimeType = value.mimeType ?? 'application/octet-stream'
+    value.size = value.size ?? 0
+    value.uploadedAt = value.uploadedAt ?? new Date().toISOString()
+
+    this.field.defaultValue = value
+    return this
   }
 
   /**
@@ -1041,7 +1246,7 @@ export class FieldBuilder {
    * @returns The completed field
    */
   build(): Field {
-    return this.field;
+    return this.field
   }
 }
 
@@ -1049,8 +1254,8 @@ export class FieldBuilder {
  * DynamicFunctionBuilder provides a fluent API for configuring dynamic functions
  */
 export class DynamicFunctionBuilder {
-  fieldBuilder: FieldBuilder;
-  config: DynamicFieldConfig;
+  fieldBuilder: FieldBuilder
+  config: DynamicFieldConfig
 
   /**
    * Creates a new dynamic function builder
@@ -1058,8 +1263,8 @@ export class DynamicFunctionBuilder {
    * @param config Dynamic function configuration
    */
   constructor(fieldBuilder: FieldBuilder, config: DynamicFieldConfig) {
-    this.fieldBuilder = fieldBuilder;
-    this.config = config;
+    this.fieldBuilder = fieldBuilder
+    this.config = config
   }
 
   /**
@@ -1068,8 +1273,9 @@ export class DynamicFunctionBuilder {
    * @param value Argument value
    */
   withArgument(name: string, value: any): this {
-    this.config.arguments![name] = value;
-    return this;
+    this.config.arguments = this.config.arguments ?? {}
+    this.config.arguments[name] = value
+    return this
   }
 
   /**
@@ -1077,10 +1283,11 @@ export class DynamicFunctionBuilder {
    * @param args Arguments to add
    */
   withArguments(args: Record<string, any>): this {
+    this.config.arguments = this.config.arguments ?? {}
     for (const [name, value] of Object.entries(args)) {
-      this.config.arguments![name] = value;
+      this.config.arguments[name] = value
     }
-    return this;
+    return this
   }
 
   /**
@@ -1089,8 +1296,9 @@ export class DynamicFunctionBuilder {
    * @param fieldId Field ID to reference
    */
   withFieldReference(argName: string, fieldId: string): this {
-    this.config.arguments![argName] = `\${${fieldId}}`;
-    return this;
+    this.config.arguments = this.config.arguments ?? {}
+    this.config.arguments[argName] = `\${${fieldId}}`
+    return this
   }
 
   /**
@@ -1098,9 +1306,9 @@ export class DynamicFunctionBuilder {
    * @param transformerName Transformer name
    */
   withTransformer(transformerName: string): this {
-    this.config.transformerName = transformerName;
-    this.config.transformerParams = {};
-    return this;
+    this.config.transformerName = transformerName
+    this.config.transformerParams = {}
+    return this
   }
 
   /**
@@ -1110,10 +1318,10 @@ export class DynamicFunctionBuilder {
    */
   withTransformerParam(name: string, value: any): this {
     if (!this.config.transformerParams) {
-      this.config.transformerParams = {};
+      this.config.transformerParams = {}
     }
-    this.config.transformerParams[name] = value;
-    return this;
+    this.config.transformerParams[name] = value
+    return this
   }
 
   /**
@@ -1121,7 +1329,7 @@ export class DynamicFunctionBuilder {
    * @returns The parent field builder
    */
   end(): FieldBuilder {
-    return this.fieldBuilder;
+    return this.fieldBuilder
   }
 }
 
@@ -1129,8 +1337,8 @@ export class DynamicFunctionBuilder {
  * DynamicOptionsFunctionBuilder provides a fluent API for configuring dynamic function options
  */
 export class DynamicOptionsFunctionBuilder {
-  dynamicOptionsBuilder: any; // Using any temporarily
-  config: DynamicFieldConfig;
+  dynamicOptionsBuilder: any // Using any temporarily
+  config: DynamicFieldConfig
 
   /**
    * Creates a new dynamic options function builder
@@ -1138,8 +1346,8 @@ export class DynamicOptionsFunctionBuilder {
    * @param config Dynamic function configuration
    */
   constructor(dynamicOptionsBuilder: any, config: DynamicFieldConfig) {
-    this.dynamicOptionsBuilder = dynamicOptionsBuilder;
-    this.config = config;
+    this.dynamicOptionsBuilder = dynamicOptionsBuilder
+    this.config = config
   }
 
   /**
@@ -1149,14 +1357,15 @@ export class DynamicOptionsFunctionBuilder {
    */
   withArgument(name: string, value: any): this {
     // Set in the config for backward compatibility
-    this.config.arguments![name] = value;
+    this.config.arguments = this.config.arguments ?? {}
+    this.config.arguments[name] = value
 
     // Also set directly in the dynamic source parameters
     if (this.dynamicOptionsBuilder.config.dynamicSource?.parameters) {
-      this.dynamicOptionsBuilder.config.dynamicSource.parameters[name] = value;
+      this.dynamicOptionsBuilder.config.dynamicSource.parameters[name] = value
     }
 
-    return this;
+    return this
   }
 
   /**
@@ -1165,9 +1374,9 @@ export class DynamicOptionsFunctionBuilder {
    */
   withArguments(args: Record<string, any>): this {
     for (const [name, value] of Object.entries(args)) {
-      this.withArgument(name, value);
+      this.withArgument(name, value)
     }
-    return this;
+    return this
   }
 
   /**
@@ -1176,8 +1385,8 @@ export class DynamicOptionsFunctionBuilder {
    * @param fieldId Field ID to reference
    */
   withFieldReference(argName: string, fieldId: string): this {
-    const fieldRef = `\${${fieldId}}`;
-    return this.withArgument(argName, fieldRef);
+    const fieldRef = `\${${fieldId}}`
+    return this.withArgument(argName, fieldRef)
   }
 
   /**
@@ -1186,18 +1395,18 @@ export class DynamicOptionsFunctionBuilder {
    */
   withTransformer(transformerName: string): this {
     // Set in the config for backward compatibility
-    this.config.transformerName = transformerName;
-    this.config.transformerParams = {};
+    this.config.transformerName = transformerName
+    this.config.transformerParams = {}
 
     // Also set in the dynamic source
     if (this.dynamicOptionsBuilder.config.dynamicSource?.parameters) {
       this.dynamicOptionsBuilder.config.dynamicSource.parameters.transformer =
-        transformerName;
+        transformerName
       this.dynamicOptionsBuilder.config.dynamicSource.parameters.transformerParams =
-        {};
+        {}
     }
 
-    return this;
+    return this
   }
 
   /**
@@ -1208,21 +1417,21 @@ export class DynamicOptionsFunctionBuilder {
   withTransformerParam(name: string, value: any): this {
     // Set in the config for backward compatibility
     if (!this.config.transformerParams) {
-      this.config.transformerParams = {};
+      this.config.transformerParams = {}
     }
-    this.config.transformerParams[name] = value;
+    this.config.transformerParams[name] = value
 
     // Also set in the dynamic source
     if (this.dynamicOptionsBuilder.config.dynamicSource?.parameters) {
       const transformerParams =
         this.dynamicOptionsBuilder.config.dynamicSource.parameters
-          .transformerParams || {};
-      transformerParams[name] = value;
+          .transformerParams || {}
+      transformerParams[name] = value
       this.dynamicOptionsBuilder.config.dynamicSource.parameters.transformerParams =
-        transformerParams;
+        transformerParams
     }
 
-    return this;
+    return this
   }
 
   /**
@@ -1230,10 +1439,10 @@ export class DynamicOptionsFunctionBuilder {
    */
   withSearchSupport(): this {
     if (!this.config.transformerParams) {
-      this.config.transformerParams = {};
+      this.config.transformerParams = {}
     }
-    this.config.transformerParams.enableSearch = true;
-    return this;
+    this.config.transformerParams.enableSearch = true
+    return this
   }
 
   /**
@@ -1242,10 +1451,10 @@ export class DynamicOptionsFunctionBuilder {
    */
   withFilterableFields(...fields: string[]): this {
     if (!this.config.transformerParams) {
-      this.config.transformerParams = {};
+      this.config.transformerParams = {}
     }
-    this.config.transformerParams.filterableFields = fields;
-    return this;
+    this.config.transformerParams.filterableFields = fields
+    return this
   }
 
   /**
@@ -1254,10 +1463,10 @@ export class DynamicOptionsFunctionBuilder {
    */
   withSortableFields(...fields: string[]): this {
     if (!this.config.transformerParams) {
-      this.config.transformerParams = {};
+      this.config.transformerParams = {}
     }
-    this.config.transformerParams.sortableFields = fields;
-    return this;
+    this.config.transformerParams.sortableFields = fields
+    return this
   }
 
   /**
@@ -1266,11 +1475,11 @@ export class DynamicOptionsFunctionBuilder {
    */
   withPagination(defaultLimit: number): this {
     if (!this.config.transformerParams) {
-      this.config.transformerParams = {};
+      this.config.transformerParams = {}
     }
-    this.config.transformerParams.enablePagination = true;
-    this.config.transformerParams.defaultLimit = defaultLimit;
-    return this;
+    this.config.transformerParams.enablePagination = true
+    this.config.transformerParams.defaultLimit = defaultLimit
+    return this
   }
 
   /**
@@ -1278,6 +1487,6 @@ export class DynamicOptionsFunctionBuilder {
    * @returns The parent dynamic options builder
    */
   end(): any {
-    return this.dynamicOptionsBuilder;
+    return this.dynamicOptionsBuilder
   }
 }

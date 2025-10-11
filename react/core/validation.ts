@@ -1,25 +1,20 @@
-import * as z from "zod";
-import { TemplateEngine } from "../template-engine";
+// validation.ts - Updated to use consolidated logic and eliminate duplication
+
+import * as z from 'zod'
+import { TemplateEngine } from '../template-engine'
+import { Logger } from '../logger'
+import { evaluateCondition } from './conditions'
 import {
   type Condition,
   type Field,
   FieldType,
   type FormSchema,
   ValidationType,
-} from "../core";
-import { Logger } from "../logger";
-import { evaluateCondition } from "./conditions";
+} from './index'
+import { isFieldEmpty, isFileData } from './utils'
 
-const log = Logger.forComponent("validation");
-const emailRegexInternal = /^[^@]+@[^@]+\.[^@]+$/;
-
-export const isEmpty = (value: any): boolean => {
-  if (value === null || value === undefined) return true;
-  if (typeof value === "string") return value.trim() === "";
-  if (Array.isArray(value)) return value.length === 0;
-  if (typeof value === "object" && Object.keys(value).length === 0) return true;
-  return false;
-};
+const log = Logger.forComponent('validation')
+const emailRegexInternal = /^[^@]+@[^@]+\.[^@]+$/
 
 const resolveMaybeTemplate = (
   value: any,
@@ -27,122 +22,151 @@ const resolveMaybeTemplate = (
   formState: Record<string, any>,
   fieldPath: string,
 ): any => {
-  if (typeof value === "string" && value.includes("${")) {
+  if (typeof value === 'string' && value.includes('${')) {
     try {
-      return templateEngine.evaluateExpression(value, formState);
+      // Cast to any to avoid Promise typing in sync preprocess contexts
+      return (templateEngine as any).evaluateExpression(value, formState) as any
     } catch (e) {
       log.error(
         `Error evaluating template "${value}" for field "${fieldPath}":`,
         e,
-      );
-      return value;
+      )
+      return value
     }
   }
-  return value;
-};
+  return value
+}
 
-const preprocessIfTemplate = async (
+const preprocessIfTemplate = (
   val: any,
   templateEngine: TemplateEngine,
   getFormState: () => Record<string, any>,
   fieldPath: string,
-  expectedType?: "number" | "boolean" | "string" | "array" | "object",
-): Promise<any> => {
-  if (typeof val === "string" && val.includes("${") && val.includes("}")) {
+  expectedType?: 'number' | 'boolean' | 'string' | 'array' | 'object',
+): any => {
+  if (typeof val === 'string' && val.includes('${') && val.includes('}')) {
     try {
-      const formState = getFormState();
-      log.debug(`Preprocessing template for field "${fieldPath}": ${val}`);
-      let resolvedValue = await templateEngine.evaluateExpression(
-        val,
-        formState,
-      );
+      const formState = getFormState()
+      log.debug(`Preprocessing template for field "${fieldPath}": ${val}`)
+      let resolvedValue = templateEngine.evaluateExpression(val, formState) as any
       log.debug(
         `Resolved value for "${fieldPath}" (raw from engine):`,
         resolvedValue,
-      );
+      )
 
       if (expectedType) {
-        if (expectedType === "number") {
-          if (typeof resolvedValue === "string") {
-            const num = Number(resolvedValue);
-            if (!isNaN(num) && isFinite(num) && resolvedValue.trim() !== "") {
-              resolvedValue = num;
+        if (expectedType === 'number') {
+          if (typeof resolvedValue === 'string') {
+            const num = Number(resolvedValue)
+            if (!isNaN(num) && isFinite(num) && resolvedValue.trim() !== '') {
+              resolvedValue = num
             }
           }
         } else if (
-          expectedType === "boolean" &&
-          typeof resolvedValue !== "boolean"
+          expectedType === 'boolean' &&
+          typeof resolvedValue !== 'boolean'
         ) {
-          if (typeof resolvedValue === "string") {
-            if (resolvedValue.toLowerCase() === "true") resolvedValue = true;
-            else if (resolvedValue.toLowerCase() === "false")
-              resolvedValue = false;
-          } else if (typeof resolvedValue === "number") {
-            resolvedValue = resolvedValue !== 0;
+          if (typeof resolvedValue === 'string') {
+            if (resolvedValue.toLowerCase() === 'true') resolvedValue = true
+            else if (resolvedValue.toLowerCase() === 'false')
+              resolvedValue = false
+          } else if (typeof resolvedValue === 'number') {
+            resolvedValue = resolvedValue !== 0
           }
         } else if (
-          expectedType === "string" &&
-          typeof resolvedValue !== "string" &&
+          expectedType === 'string' &&
+          typeof resolvedValue !== 'string' &&
           resolvedValue !== null &&
           resolvedValue !== undefined
         ) {
-          resolvedValue = String(resolvedValue);
+          resolvedValue = String(resolvedValue)
         }
       }
       log.debug(
         `Resolved value for "${fieldPath}" (after hint coercion):`,
         resolvedValue,
-      );
-      return resolvedValue;
+      )
+      return resolvedValue
     } catch (e) {
       log.error(
         `Error evaluating template "${val}" during preprocess for field "${fieldPath}":`,
         e,
-      );
-      return val;
+      )
+      return val
     }
   }
-  return val;
-};
+  return val
+}
 
 const buildFieldValidation = (
   field: Field,
   templateEngine: TemplateEngine,
   getFormState: () => Record<string, any>,
-  parentPath = "",
+  parentPath = '',
 ): [string, z.ZodTypeAny] => {
-  const fieldPath = parentPath ? `${parentPath}.${field.id}` : field.id;
-  let schema: z.ZodTypeAny;
+  const fieldPath = parentPath ? `${parentPath}.${field.id}` : field.id
+  let schema: z.ZodTypeAny
 
   switch (field.type) {
     case FieldType.Text:
     case FieldType.Textarea:
     case FieldType.Password:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(
             val,
             templateEngine,
             getFormState,
             fieldPath,
-            "string",
+            'string',
           ),
         z.string({
           invalid_type_error: `Expected a string for ${
             field.label || field.id
           }`,
         }),
-      );
-      break;
+      )
+      break
+
+    case FieldType.File:
+      schema = z.preprocess(
+        val =>
+          preprocessIfTemplate(val, templateEngine, getFormState, fieldPath),
+        z.union(
+          [
+            z.null(),
+            z.object({
+              fileName: z.string(),
+              ext: z.string().optional(),
+              size: z.string().optional(),
+              sizeBytes: z.number().optional(),
+              mimeType: z.string().optional(),
+              url: z.string().optional(),
+              downloadUrl: z.string().optional(),
+              src: z.string().optional(),
+              path: z.string().optional(),
+              uploadedAt: z.string().optional(),
+              id: z.union([z.string(), z.number()]).optional(),
+            }),
+          ],
+          {
+            invalid_type_error: `Expected a file object or null for ${
+              field.label || field.id
+            }`,
+          },
+        ),
+      )
+      break
+
     case FieldType.Email:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(
             val,
             templateEngine,
             getFormState,
             fieldPath,
-            "string",
+            'string',
           ),
         z
           .string({
@@ -152,33 +176,33 @@ const buildFieldValidation = (
           })
           .email({
             message:
-              field.validationRules?.find(
-                (r) => r.type === ValidationType.Email,
-              )?.message || "Invalid email address",
+              field.validationRules?.find(r => r.type === ValidationType.Email)
+                ?.message || 'Invalid email address',
           }),
-      );
-      break;
+      )
+      break
+
     case FieldType.Number:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(
             val,
             templateEngine,
             getFormState,
             fieldPath,
-            "number",
+            'number',
           ),
         z.preprocess(
-          (val) => {
+          val => {
             if (
-              val === "" ||
+              val === '' ||
               val === undefined ||
               val === null ||
-              (typeof val === "string" && val.trim() === "")
+              (typeof val === 'string' && val.trim() === '')
             ) {
-              return undefined;
+              return undefined
             }
-            return Number(val);
+            return Number(val)
           },
           z.number({
             invalid_type_error: `Expected a number for ${
@@ -186,113 +210,120 @@ const buildFieldValidation = (
             }`,
           }),
         ),
-      );
-      break;
+      )
+      break
+
     case FieldType.Checkbox:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(
             val,
             templateEngine,
             getFormState,
             fieldPath,
-            "boolean",
+            'boolean',
           ),
         z.boolean({
           invalid_type_error: `Expected a boolean for ${
             field.label || field.id
           }`,
         }),
-      );
-      break;
+      )
+      break
+
     case FieldType.Date:
     case FieldType.Time:
     case FieldType.DateTime:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(
             val,
             templateEngine,
             getFormState,
             fieldPath,
-            "string",
+            'string',
           ),
         z.string({
           invalid_type_error: `Expected a date/time string for ${
             field.label || field.id
           }`,
         }),
-      );
-      break;
+      )
+      break
+
     case FieldType.Select:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(val, templateEngine, getFormState, fieldPath),
         z.any(),
-      );
-      break;
+      )
+      break
+
     case FieldType.MultiSelect:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(
             val,
             templateEngine,
             getFormState,
             fieldPath,
-            "array",
+            'array',
           ),
         z.array(z.any()),
-      );
-      break;
+      )
+      break
+
     case FieldType.Group:
     case FieldType.Object:
       if (field.nested?.length) {
-        const nestedFields = field.nested.map((nestedField) =>
+        const nestedFields = field.nested.map(nestedField =>
           buildFieldValidation(
             nestedField,
             templateEngine,
             getFormState,
             fieldPath,
           ),
-        );
-        schema = z.object(Object.fromEntries(nestedFields));
+        )
+        schema = z.object(Object.fromEntries(nestedFields))
       } else {
-        schema = z.object({});
+        schema = z.object({})
       }
-      break;
+      break
+
     case FieldType.Array:
       if (field.nested?.length) {
-        const itemField = field.nested[0];
+        const itemField = field.nested[0]
         if (!itemField) {
           log.warn(
             `Invalid array field schema: ${fieldPath}. Item definition missing.`,
-          );
-          return [field.id, z.array(z.any())];
+          )
+          return [field.id, z.array(z.any())]
         }
         const [, itemSchema] = buildFieldValidation(
           itemField,
           templateEngine,
           getFormState,
-        );
-        schema = z.array(itemSchema);
+        )
+        schema = z.array(itemSchema)
       } else {
-        schema = z.array(z.any());
+        schema = z.array(z.any())
       }
-      break;
+      break
+
     default:
       schema = z.preprocess(
-        (val) =>
+        val =>
           preprocessIfTemplate(val, templateEngine, getFormState, fieldPath),
         z.any(),
-      );
+      )
   }
 
-  let hasRequiredConstraint = false;
+  let hasRequiredConstraint = false
 
   if (field.validationRules) {
     for (const rule of field.validationRules) {
       if (rule.type === ValidationType.Required) {
-        hasRequiredConstraint = true;
+        hasRequiredConstraint = true
       }
       if (
         rule.type === ValidationType.Email &&
@@ -300,9 +331,9 @@ const buildFieldValidation = (
       ) {
         if (rule.message) {
           schema = schema.refine(
-            (val) => {
-              if (typeof val !== "string" || val === "") return true;
-              return z.string().email().safeParse(val).success;
+            val => {
+              if (typeof val !== 'string' || val === '') return true
+              return z.string().email().safeParse(val).success
             },
             {
               message: resolveMaybeTemplate(
@@ -312,46 +343,48 @@ const buildFieldValidation = (
                 fieldPath,
               ) as string,
             },
-          );
+          )
         }
-        continue;
+        continue
       }
 
       schema = schema.superRefine((val, ctx) => {
-        const formState = getFormState();
+        const formState = getFormState()
         const resolvedMessage = resolveMaybeTemplate(
-          rule.message || "Invalid input.",
+          rule.message || 'Invalid input.',
           templateEngine,
           formState,
           fieldPath,
-        ) as string;
+        ) as string
 
         switch (rule.type) {
           case ValidationType.Required:
-            if (isEmpty(val)) {
+            // Use consolidated isEmpty logic
+            if (isFieldEmpty(val, field.type)) {
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 message: resolvedMessage,
-              });
+              })
             }
-            break;
+            break
+
           case ValidationType.MinLength: {
             const minLength = resolveMaybeTemplate(
               rule.parameters,
               templateEngine,
               formState,
               fieldPath,
-            );
-            if (typeof minLength !== "number") {
-              log.error(`Invalid MinLength param for ${fieldPath}`);
+            )
+            if (typeof minLength !== 'number') {
+              log.error(`Invalid MinLength param for ${fieldPath}`)
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Invalid MinLength config.",
-              });
-              break;
+                message: 'Invalid MinLength config.',
+              })
+              break
             }
             if (
-              (typeof val === "string" || Array.isArray(val)) &&
+              (typeof val === 'string' || Array.isArray(val)) &&
               val !== null &&
               val !== undefined &&
               val.length < minLength
@@ -359,30 +392,31 @@ const buildFieldValidation = (
               ctx.addIssue({
                 code: z.ZodIssueCode.too_small,
                 minimum: minLength,
-                type: typeof val === "string" ? "string" : "array",
+                type: typeof val === 'string' ? 'string' : 'array',
                 inclusive: true,
                 message: resolvedMessage,
-              });
+              })
             }
-            break;
+            break
           }
+
           case ValidationType.MaxLength: {
             const maxLength = resolveMaybeTemplate(
               rule.parameters,
               templateEngine,
               formState,
               fieldPath,
-            );
-            if (typeof maxLength !== "number") {
-              log.error(`Invalid MaxLength param for ${fieldPath}`);
+            )
+            if (typeof maxLength !== 'number') {
+              log.error(`Invalid MaxLength param for ${fieldPath}`)
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Invalid MaxLength config.",
-              });
-              break;
+                message: 'Invalid MaxLength config.',
+              })
+              break
             }
             if (
-              (typeof val === "string" || Array.isArray(val)) &&
+              (typeof val === 'string' || Array.isArray(val)) &&
               val !== null &&
               val !== undefined &&
               val.length > maxLength
@@ -390,143 +424,215 @@ const buildFieldValidation = (
               ctx.addIssue({
                 code: z.ZodIssueCode.too_big,
                 maximum: maxLength,
-                type: typeof val === "string" ? "string" : "array",
+                type: typeof val === 'string' ? 'string' : 'array',
                 inclusive: true,
                 message: resolvedMessage,
-              });
+              })
             }
-            break;
+            break
           }
+
           case ValidationType.Pattern: {
             const patternStr = resolveMaybeTemplate(
               rule.parameters,
               templateEngine,
               formState,
               fieldPath,
-            );
-            if (typeof patternStr !== "string") {
-              log.error(`Invalid Pattern param for ${fieldPath}`);
+            )
+            if (typeof patternStr !== 'string') {
+              log.error(`Invalid Pattern param for ${fieldPath}`)
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Invalid Pattern config.",
-              });
-              break;
+                message: 'Invalid Pattern config.',
+              })
+              break
             }
-            if (typeof val === "string" && val !== "") {
+            if (typeof val === 'string' && val !== '') {
               try {
                 if (!new RegExp(patternStr).test(val)) {
                   ctx.addIssue({
                     code: z.ZodIssueCode.invalid_string,
-                    validation: "regex",
+                    validation: 'regex',
                     message: resolvedMessage,
-                  });
+                  })
                 }
               } catch (e) {
-                log.error(`Invalid regex: ${patternStr}`, e);
+                log.error(`Invalid regex: ${patternStr}`, e)
                 ctx.addIssue({
                   code: z.ZodIssueCode.custom,
-                  message: "Invalid pattern config.",
-                });
+                  message: 'Invalid pattern config.',
+                })
               }
             }
-            break;
+            break
           }
+
           case ValidationType.Min: {
             const min = resolveMaybeTemplate(
               rule.parameters,
               templateEngine,
               formState,
               fieldPath,
-            );
-            if (typeof min !== "number") {
-              log.error(`Invalid Min param for ${fieldPath}`);
+            )
+            if (typeof min !== 'number') {
+              log.error(`Invalid Min param for ${fieldPath}`)
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Invalid Min config.",
-              });
-              break;
+                message: 'Invalid Min config.',
+              })
+              break
             }
-            if (typeof val === "number" && val < min) {
+            if (typeof val === 'number' && val < min) {
               ctx.addIssue({
                 code: z.ZodIssueCode.too_small,
                 minimum: min,
-                type: "number",
+                type: 'number',
                 inclusive: true,
                 message: resolvedMessage,
-              });
+              })
             }
-            break;
+            break
           }
+
           case ValidationType.Max: {
             const max = resolveMaybeTemplate(
               rule.parameters,
               templateEngine,
               formState,
               fieldPath,
-            );
-            if (typeof max !== "number") {
-              log.error(`Invalid Max param for ${fieldPath}`);
+            )
+            if (typeof max !== 'number') {
+              log.error(`Invalid Max param for ${fieldPath}`)
               ctx.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: "Invalid Max config.",
-              });
-              break;
+                message: 'Invalid Max config.',
+              })
+              break
             }
-            if (typeof val === "number" && val > max) {
+            if (typeof val === 'number' && val > max) {
               ctx.addIssue({
                 code: z.ZodIssueCode.too_big,
                 maximum: max,
-                type: "number",
+                type: 'number',
                 inclusive: true,
                 message: resolvedMessage,
-              });
+              })
             }
-            break;
+            break
           }
+
           case ValidationType.Email:
             if (
               field.type !== FieldType.Email &&
-              typeof val === "string" &&
-              val !== "" &&
+              typeof val === 'string' &&
+              val !== '' &&
               !emailRegexInternal.test(val)
             ) {
               ctx.addIssue({
                 code: z.ZodIssueCode.invalid_string,
-                validation: "email",
+                validation: 'email',
                 message: resolvedMessage,
-              });
+              })
             }
-            break;
+            break
+
+          case ValidationType.FileType:
+            if (field.type === FieldType.File && isFileData(val)) {
+              const allowedTypes = rule.parameters as string[]
+              if (!allowedTypes || !Array.isArray(allowedTypes)) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: 'Invalid file type configuration',
+                })
+                break
+              }
+
+              const fileData = val as any
+              if (!fileData.mimeType && !fileData.ext) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: resolvedMessage,
+                })
+                break
+              }
+
+              const isValidType = allowedTypes.some(type => {
+                if (
+                  fileData.mimeType?.toLowerCase().includes(type.toLowerCase())
+                ) {
+                  return true
+                }
+                if (
+                  fileData.ext?.toLowerCase() ===
+                  type.toLowerCase().replace('.', '')
+                ) {
+                  return true
+                }
+                return false
+              })
+
+              if (!isValidType) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: resolvedMessage,
+                })
+              }
+            }
+            break
+
+          case ValidationType.FileSize:
+            if (field.type === FieldType.File && isFileData(val)) {
+              const maxSize = rule.parameters as number
+              if (typeof maxSize !== 'number') {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: 'Invalid file size configuration',
+                })
+                break
+              }
+
+              const fileData = val as any
+              const fileSizeBytes = fileData.sizeBytes || fileData.size || 0
+              if (fileSizeBytes > maxSize) {
+                ctx.addIssue({
+                  code: z.ZodIssueCode.custom,
+                  message: resolvedMessage,
+                })
+              }
+            }
+            break
+
           default:
-            break;
+            break
         }
-      });
+      })
     }
   }
 
   if (field.required && !hasRequiredConstraint) {
-    hasRequiredConstraint = true;
+    hasRequiredConstraint = true
     schema = schema.superRefine((val, ctx) => {
-      if (isEmpty(val)) {
-        const formState = getFormState();
+      if (isFieldEmpty(val, field.type)) {
+        const formState = getFormState()
         const message = resolveMaybeTemplate(
           `${field.label || field.id} is required.`,
           templateEngine,
           formState,
           fieldPath,
-        );
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+        )
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message })
       }
-    });
+    })
   }
 
   if (field.requiredIf) {
-    hasRequiredConstraint = true;
+    hasRequiredConstraint = true
     schema = schema.superRefine((val, ctx) => {
-      const formState = getFormState();
+      const formState = getFormState()
+      // Use consolidated condition evaluation
       if (
         evaluateCondition(field.requiredIf as Condition, formState) &&
-        isEmpty(val)
+        isFieldEmpty(val, field.type)
       ) {
         const message = resolveMaybeTemplate(
           (field.requiredIf as Condition).message ||
@@ -534,18 +640,18 @@ const buildFieldValidation = (
           templateEngine,
           formState,
           fieldPath,
-        );
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message });
+        )
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message })
       }
-    });
+    })
   }
 
   if (!hasRequiredConstraint) {
-    schema = schema.nullable().optional();
+    schema = schema.nullable().optional()
   }
 
-  return [field.id, schema];
-};
+  return [field.id, schema]
+}
 
 export const buildValidationSchema = (
   formSchema: FormSchema,
@@ -553,21 +659,21 @@ export const buildValidationSchema = (
   getFormState?: () => Record<string, any>,
 ): z.ZodObject<any> => {
   if (!formSchema || !formSchema.fields || !Array.isArray(formSchema.fields)) {
-    log.warn("Invalid schema provided to buildValidationSchema", formSchema);
-    return z.object({});
+    log.warn('Invalid schema provided to buildValidationSchema', formSchema)
+    return z.object({})
   }
 
-  const resolvedTemplateEngine = templateEngine || new TemplateEngine();
-  const resolvedGetFormState = getFormState || (() => ({}));
+  const resolvedTemplateEngine = templateEngine || new TemplateEngine()
+  const resolvedGetFormState = getFormState || (() => ({}))
 
-  const fields = formSchema.fields.map((field) =>
+  const fields = formSchema.fields.map(field =>
     buildFieldValidation(
       field,
       resolvedTemplateEngine,
       resolvedGetFormState,
-      "",
+      '',
     ),
-  );
+  )
 
-  return z.object(Object.fromEntries(fields));
-};
+  return z.object(Object.fromEntries(fields))
+}
