@@ -1,4 +1,4 @@
-import { EnhancedSelect } from '@/components/ui/enhanced-select'
+import { EnhancedSelect, SelectOption } from '@/components/ui/enhanced-select'
 import {
   FormControl,
   FormDescription,
@@ -209,10 +209,9 @@ const SelectField: React.FC<SelectFieldProps> = ({ field, path }) => {
                   }}
                   searchable
                   onChange={formField.onChange}
-                  required={field.required}
-                  renderValue={(value: any[], options: { value: any; label: any }[]) => {
+                  renderValue={(value: string | string[], options: SelectOption<string>[]) => {
                     const selectedOption = options.find(
-                      (option: { value: any }) => option.value === value[0],
+                      (option: SelectOption<string>) => option.value === value[0],
                     )
                     return selectedOption ? (
                       <div className="flex w-full items-center justify-between text-pyro-text-primary">
@@ -227,9 +226,9 @@ const SelectField: React.FC<SelectFieldProps> = ({ field, path }) => {
                       <span>{field.placeholder || 'Select an option'}</span>
                     )
                   }}
-                  renderOption={(ops: { name: string | number | boolean | React.ReactElement<any, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | React.ReactPortal | null | undefined }) => (
+                  renderOption={(option: SelectOption<string>) => (
                     <div>
-                      <Small className="font-medium">{ops.name}</Small>
+                      <Small className="font-medium">{option.label}</Small>
                     </div>
                   )}
                 />

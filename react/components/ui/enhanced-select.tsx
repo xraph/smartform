@@ -2,16 +2,15 @@
 
 import * as React from "react"
 import { Check, ChevronsUpDown, X } from "lucide-react"
-import { cn } from "@wakflo/design-system/lib/utils"
-import { radiusStyles, sizeStyles } from "@wakflo/design-system/lib/styles"
+import { cn } from "@/lib/utils"
+import { radiusStyles, sizeStyles } from "@/lib/styles"
 import { cva, type VariantProps } from "class-variance-authority"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@wakflo/design-system/components/ui/select"
-import { Badge } from "@wakflo/design-system/components/ui/badge"
-import { Button } from "@wakflo/design-system/components/ui/button"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@wakflo/design-system/components/ui/command"
-import { Popover, PopoverContent, PopoverTrigger } from "@wakflo/design-system/components/ui/popover"
-import { Label } from '@wakflo/design-system/components/ui/label'
-import { inputContainerColorStyles } from '@wakflo/design-system/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Label } from "@/components/ui/label"
 
 const selectVariants = cva("w-full justify-between", {
   variants: {
@@ -22,7 +21,15 @@ const selectVariants = cva("w-full justify-between", {
       underlined: "bg-transparent border-0 border-input border-b-2 shadow-none rounded-none",
       faded: "border-2 border-input/25 bg-muted",
     },
-    color: inputContainerColorStyles,
+    color: {
+      default: "bg-background border-input",
+      primary: "bg-primary text-primary-foreground border-primary",
+      secondary: "bg-secondary text-secondary-foreground border-secondary",
+      destructive: "bg-destructive text-destructive-foreground border-destructive",
+      info: "bg-info text-info-foreground border-info",
+      success: "bg-success text-success-foreground border-success",
+      warning: "bg-warning text-warning-foreground border-warning",
+    },
     // size: {
     //   xs: "h-6 text-xs",
     //   sm: "h-8 text-sm",
@@ -100,8 +107,7 @@ export type SelectOption<T> = {
 
 // Update the EnhancedSelectProps interface to include the label
 interface EnhancedSelectProps<T extends string = string>
-  extends Omit<React.ComponentPropsWithoutRef<typeof Button>, 'color' | 'variant' | 'onChange'>,
-    VariantProps<typeof selectVariants> {
+  extends VariantProps<typeof selectVariants> {
   options: SelectOption<T>[]
   optionValue?: keyof SelectOption<T>
   optionLabel?: keyof SelectOption<T>
@@ -147,7 +153,6 @@ export const EnhancedSelect = React.forwardRef<HTMLButtonElement, EnhancedSelect
       value,
       onChange,
       disabled = false,
-      loading = false,
       error,
       hint,
       multiple = false,
@@ -158,7 +163,6 @@ export const EnhancedSelect = React.forwardRef<HTMLButtonElement, EnhancedSelect
       contentClassName,
       itemClassName,
       size = "default",
-      position = "item-aligned",
       variant = "default",
       radius = "md",
       maxHeight = 300,
@@ -172,7 +176,6 @@ export const EnhancedSelect = React.forwardRef<HTMLButtonElement, EnhancedSelect
       renderValue,
       label,
       labelClassName,
-      ...props
     },
     ref,
   ) => {
@@ -315,7 +318,7 @@ export const EnhancedSelect = React.forwardRef<HTMLButtonElement, EnhancedSelect
             <div
               className={cn(
                 'flex flex-1 items-center overflow-hidden',
-                selectVariants({ variant, size, radius }),
+                selectVariants({ variant, size: size, radius }),
                 error && 'border-destructive',
                 triggerClassName
               )}
@@ -323,16 +326,14 @@ export const EnhancedSelect = React.forwardRef<HTMLButtonElement, EnhancedSelect
               {startContent}
               <Button
                 ref={ref}
-                {...props}
                 id={id}
-                variant={'light'}
-                size={size}
+                size='sm'
                 disabled={disabled}
+                variant="default"
                 role="combobox"
-                fullWidth
                 aria-expanded={open}
                 aria-haspopup="listbox"
-                className={cn({
+                className={cn('w-full', {
                   '!rounded-l-none pl-1': !!startContent,
                 })}
                 onClick={() => {
@@ -455,7 +456,7 @@ export const EnhancedSelect = React.forwardRef<HTMLButtonElement, EnhancedSelect
                   value={search}
                   onValueChange={setSearch}
                   className={cn(
-                    commandInputVariants({ size, variant, radius })
+                    commandInputVariants({ variant, radius })
                   )}
                 />
               )}

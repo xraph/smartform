@@ -1,7 +1,8 @@
+/* eslint-disable react/display-name */
 import React, { HTMLAttributes, forwardRef, memo } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { cn } from "@wakflo/design-system/lib/utils";
-import { Box, BoxProps } from "./box"; // Import the Box component
+import { cn } from "@/lib/utils";
+import { Box, BoxProps } from './box';
 
 /**
  * Heading component for displaying titles and section headers

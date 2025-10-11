@@ -1,6 +1,6 @@
 {
   "name": "@xraph/smartform-react",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "React library for rendering and validating SmartForms with shadcn components",
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",

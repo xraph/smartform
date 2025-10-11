@@ -3,8 +3,6 @@ import { FieldType } from '../core'
 
 import ConditionField from './fields/base-conditions-field'
 import CheckboxFieldComponent from './fields/checkbox-field'
-import CodeField from './fields/code-field'
-import CodeIDEField from './fields/code-ide-field'
 import EnhancedConditionField from './fields/condition-field'
 import CustomFieldComponent from './fields/custom-field'
 import DateFieldComponent from './fields/date-field'
@@ -40,8 +38,6 @@ export class ComponentRegistry {
     this.register(FieldType.Custom, CustomFieldComponent)
     this.register('map', MapFieldComponent)
     this.register('keyvalue', MapFieldComponent)
-    this.register('code-ide', CodeIDEField)
-    this.register('code', CodeField)
     this.register('condition', ConditionField)
     this.register('enhanced_condition', EnhancedConditionField)
   }

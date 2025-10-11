@@ -1,4 +1,4 @@
-import { EnhancedSelect } from '@/components/ui/enhanced-select'
+import { EnhancedSelect, SelectOption } from '@/components/ui/enhanced-select'
 import {
   FormControl,
   FormDescription,
@@ -190,8 +190,7 @@ const MultiSelectField: React.FC<MultiSelectFieldProps> = ({ field, path }) => {
                   }}
                   searchable
                   onChange={formField.onChange}
-                  required={field.required}
-                  renderValue={(value: any[], options: any[]) => {
+                  renderValue={(value: string | string[], options: SelectOption<string>[]) => {
                     const selectedOption = options.find(
                       option => option.value === value[0],
                     )
